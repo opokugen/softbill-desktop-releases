@@ -1,0 +1,33 @@
+name: Verify SoftBill Desktop setup
+on:
+  push:
+    branches: [desktop/guided-setup-1.2.1]
+    paths: [.github/workflows/verify-desktop-setup.yml]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Test the reported Windows 1.2.0 installation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = Join-Path $env:RUNNER_TEMP 'SoftBill.msi'
+          $log = Join-Path $env:RUNNER_TEMP 'setup.log'
+          Invoke-WebRequest 'https://github.com/opokugen/softbill-desktop-releases/releases/download/v1.2.0/SoftBill-1.2.0-Windows-x64.msi' -OutFile $msi
+          if ((Get-FileHash $msi).Hash -ne 'dc132eac48874a2cd4b85ce5e744b67d088d716624735ec3aa05c619b6e2c67a') { throw 'Unexpected original MSI' }
+          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$log`"" -PassThru -Wait
+          Write-Output "Original install exit $($p.ExitCode)"
+          Select-String -Path $log -Pattern 'Return value 3|installation success or error status|Error [12][0-9]{3}' | Select-Object -Last 12 | ForEach-Object { $_.Line }
+          $app = Join-Path $env:LOCALAPPDATA 'SoftBill Desktop\SoftBill.exe'
+          Write-Output "Installed executable present: $(Test-Path $app)"
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'SoftBill Desktop.lnk'
+          Write-Output "Start menu shortcut present: $(Test-Path $lnk)"
+          if (!(Test-Path $app)) { throw 'Original install did not place the app' }
+          $std = Join-Path $env:RUNNER_TEMP 'desktop-stderr.txt'
+          $proc = Start-Process $app -ArgumentList '--enable-logging=stderr' -RedirectStandardError $std -PassThru
+          for ($i=0; $i -lt 30; $i++) { Start-Sleep 1; $proc.Refresh(); if ($proc.HasExited -or $proc.MainWindowHandle -ne 0) {break} }
+          if ($proc.HasExited) { Write-Output "Original app exited: $($proc.ExitCode)"; Get-Content $std -Tail 12 }
+          else { Write-Output "Original app running, window: $($proc.MainWindowHandle) $($proc.MainWindowTitle)"; $proc.Kill($true) }
