@@ -23,7 +23,9 @@ function start(app){
 }
 async function page(suffix){
   const browser=await until(async()=>chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:1500}));
-  return until(()=>browser.contexts().flatMap(c=>c.pages()).find(p=>p.url().endsWith(suffix)));
+  const current=await until(()=>browser.contexts().flatMap(c=>c.pages()).find(p=>p.url().endsWith(suffix)));
+  current.on('pageerror',e=>console.error('SoftBill page error:',e.message));
+  return current;
 }
 function stopCopies(){
   // Disposable CI user: limit signals to this product's main executable.
@@ -37,6 +39,7 @@ assert.equal(installed(),undefined);
 assert.equal(read().acceptedAt,undefined);
 let launch=start(bundle),p=await page('/setup.html');
 await p.getByRole('button',{name:'Continue'}).click();
+await p.getByRole('heading',{name:'Terms & Conditions'}).waitFor();
 assert.equal(await p.locator('#agree').isChecked(),false);
 assert.equal(await p.locator('#primary').isDisabled(),true);
 assert.match(await p.locator('#text').innerText(),/November 18, 2026/);
