@@ -34,7 +34,7 @@ jobs:
       - name: Test Windows agreement, install, upgrade and real app launch
         if: runner.os == 'Windows'
         run: |
-          python -m pip install pywin32==311 --disable-pip-version-check
+          python -m pip install pywin32==311 Pillow==11.3.0 --disable-pip-version-check
           python tests/windows.py
       - name: Sign, verify and archive the Apple Silicon app
         if: runner.os == 'macOS'
@@ -59,6 +59,7 @@ jobs:
             installer/out/*.msi
             installer/out/*.exe
             installer/out/*.zip
+            installer/out/setup-*.png
           compression-level: 0
           if-no-files-found: error
           retention-days: 5
@@ -87,5 +88,5 @@ jobs:
           test -s SoftBill-1.2.1-Windows-x64.msi
           test -s SoftBill-1.2.1-Windows-x64-Setup.exe
           sha256sum SoftBill-* | tee SHA256SUMS.txt
-          gh release create v1.2.1 --target "$GITHUB_SHA" --title "SoftBill Desktop 1.2.1" --notes "Guided setup for Windows x64 and Apple Silicon. Read and accept the SoftBill terms, install, then open SoftBill from the completion screen. Windows creates a Start menu shortcut. On Mac, setup places SoftBill in Applications." --draft SoftBill-* SHA256SUMS.txt
+          gh release create v1.2.1 --target "$GITHUB_SHA" --title "SoftBill Desktop 1.2.1" --notes "Guided setup for Windows x64 and Apple Silicon. Read and accept the SoftBill terms, install, then open SoftBill from the completion screen. Windows creates a Start menu shortcut. On Mac, setup places SoftBill in Applications." --draft SoftBill-* SHA256SUMS.txt setup-*.png
           gh release edit v1.2.1 --draft=false --latest

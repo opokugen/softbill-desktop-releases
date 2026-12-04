@@ -7,6 +7,9 @@ import urllib.request
 from pathlib import Path
 import win32con
 import win32gui
+import ctypes
+from ctypes import wintypes
+from PIL import ImageGrab
 
 out=Path("out").resolve()
 msi=next(out.glob("*.msi"))
@@ -48,6 +51,14 @@ def click(label):
     h=wait(lambda:enabled(label))
     win32gui.PostMessage(h,win32con.BM_CLICK,0,0)
     time.sleep(.45)
+def capture_dialog(control,name):
+    ancestor=ctypes.windll.user32.GetAncestor
+    ancestor.argtypes=[wintypes.HWND,wintypes.UINT]
+    ancestor.restype=wintypes.HWND
+    img=ImageGrab.grab(window=ancestor(control,2))
+    if len(set(img.resize((18,18)).getdata()))<12:
+        raise RuntimeError("Setup illustration is blank")
+    img.save(out/name)
 def state(h):
     return win32gui.SendMessage(h,win32con.BM_GETCHECK,0,0)
 def run(*args):
@@ -64,18 +75,20 @@ def wizard(process):
     click("next")
     accept=wait(lambda:button("i accept"))
     assert state(accept)==0 and not enabled("next")
+    capture_dialog(accept,"setup-windows-agreement.png")
     assert any("license" in s or "terms" in s for _,_,s in controls())
     click("i accept");wait(lambda:enabled("next"))
     click("i accept");wait(lambda:not enabled("next"))
     click("i accept");click("next")
     click("next");click("install")
     launch=wait(lambda:button("open softbill desktop"),160)
+    capture_dialog(launch,"setup-windows-finish.png")
     assert state(launch)==1, "Finish must offer to open SoftBill by default."
     click("finish")
     assert process.wait(timeout=120) in (0,3010)
     wait(app_window,90)
     assert exe.is_file() and shortcut.is_file()
-    print("Verified Welcome → unchecked agreement → location → Install → Finish → visible SoftBill window and Start shortcut.",flush=True)
+    print("Verified Welcome -> unchecked agreement -> location -> Install -> Finish -> visible SoftBill window and Start shortcut.",flush=True)
 if exe.exists(): raise RuntimeError("Expected a clean test machine.")
 log=temp/"without-agreement.log"
 assert run("msiexec","/i",msi,"/qn","/norestart","/lv",log)==1603
@@ -95,4 +108,4 @@ assert ver.startswith("1.2.1"),ver
 stop_app()
 os.startfile(str(shortcut))
 wait(app_window,90)
-print("Verified 1.2.0 MSI → 1.2.1 via the updater EXE and a second launch from the Start menu.",flush=True)
+print("Verified 1.2.0 MSI -> 1.2.1 via the updater EXE and a second launch from the Start menu.",flush=True)
