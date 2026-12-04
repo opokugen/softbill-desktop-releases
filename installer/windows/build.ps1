@@ -12,5 +12,8 @@ if ($LASTEXITCODE -ne 0) {throw 'WiX linker failed'}
 $hash=(Get-FileHash $msi -Algorithm SHA256).Hash
 Set-Content -Encoding ASCII work/Payload.cs "internal static class Payload { public const string Hash = `"$hash`"; }"
 $exe=Join-Path $out 'SoftBill-1.2.1-Windows-x64-Setup.exe'
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize /platform:x64 /win32icon:windows/SoftBill.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$exe" "/res:$msi,SoftBillSetup" windows/Bootstrap.cs work/Payload.cs
+$source=(Resolve-Path 'windows/Bootstrap.cs').Path
+$payload=(Resolve-Path 'work/Payload.cs').Path
+$icon=(Resolve-Path 'windows/SoftBill.ico').Path
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize /platform:x64 "/win32icon:$icon" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$exe" "/res:$msi,SoftBillSetup" $source $payload
 if ($LASTEXITCODE -ne 0) {throw 'Bootstrap compiler failed'}
