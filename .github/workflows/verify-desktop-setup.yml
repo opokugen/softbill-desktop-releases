@@ -1,33 +1,91 @@
-name: Verify SoftBill Desktop setup
+name: Build and verify SoftBill Desktop guided setup
 on:
   push:
     branches: [desktop/guided-setup-1.2.1]
-    paths: [.github/workflows/verify-desktop-setup.yml]
+    paths: ['installer/**', '.github/workflows/verify-desktop-setup.yml']
 permissions:
   contents: read
 jobs:
-  windows:
-    runs-on: windows-2022
-    timeout-minutes: 12
+  native:
+    name: Guided setup on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 32
+    defaults:
+      run:
+        working-directory: installer
     steps:
-      - name: Test the reported Windows 1.2.0 installation
-        shell: pwsh
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: python prepare.py
+      - run: node package.mjs
+      - name: Build the guided Windows MSI and compatible updater
+        if: runner.os == 'Windows'
+        run: ./windows/build.ps1
+      - name: Test Windows agreement, install, upgrade and real app launch
+        if: runner.os == 'Windows'
         run: |
-          $ErrorActionPreference = 'Stop'
-          $msi = Join-Path $env:RUNNER_TEMP 'SoftBill.msi'
-          $log = Join-Path $env:RUNNER_TEMP 'setup.log'
-          Invoke-WebRequest 'https://github.com/opokugen/softbill-desktop-releases/releases/download/v1.2.0/SoftBill-1.2.0-Windows-x64.msi' -OutFile $msi
-          if ((Get-FileHash $msi).Hash -ne 'dc132eac48874a2cd4b85ce5e744b67d088d716624735ec3aa05c619b6e2c67a') { throw 'Unexpected original MSI' }
-          $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$log`"" -PassThru -Wait
-          Write-Output "Original install exit $($p.ExitCode)"
-          Select-String -Path $log -Pattern 'Return value 3|installation success or error status|Error [12][0-9]{3}' | Select-Object -Last 12 | ForEach-Object { $_.Line }
-          $app = Join-Path $env:LOCALAPPDATA 'SoftBill Desktop\SoftBill.exe'
-          Write-Output "Installed executable present: $(Test-Path $app)"
-          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'SoftBill Desktop.lnk'
-          Write-Output "Start menu shortcut present: $(Test-Path $lnk)"
-          if (!(Test-Path $app)) { throw 'Original install did not place the app' }
-          $std = Join-Path $env:RUNNER_TEMP 'desktop-stderr.txt'
-          $proc = Start-Process $app -ArgumentList '--enable-logging=stderr' -RedirectStandardError $std -PassThru
-          for ($i=0; $i -lt 30; $i++) { Start-Sleep 1; $proc.Refresh(); if ($proc.HasExited -or $proc.MainWindowHandle -ne 0) {break} }
-          if ($proc.HasExited) { Write-Output "Original app exited: $($proc.ExitCode)"; Get-Content $std -Tail 12 }
-          else { Write-Output "Original app running, window: $($proc.MainWindowHandle) $($proc.MainWindowTitle)"; $proc.Kill($true) }
+          python -m pip install pywin32==311 --disable-pip-version-check
+          python tests/windows.py
+      - name: Sign, verify and archive the Apple Silicon app
+        if: runner.os == 'macOS'
+        run: |
+          set -eu
+          test "$(uname -m)" = arm64
+          app=stage/SoftBill-darwin-arm64/SoftBill.app
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent "$app" out/SoftBill-1.2.1-Mac-Apple-Silicon.zip
+      - name: Test the shipped Mac archive, agreement, move, finish and real app window
+        if: runner.os == 'macOS'
+        run: |
+          mkdir "$RUNNER_TEMP/softbill-download"
+          ditto -x -k out/SoftBill-1.2.1-Mac-Apple-Silicon.zip "$RUNNER_TEMP/softbill-download"
+          node tests/mac.mjs "$RUNNER_TEMP/softbill-download/SoftBill.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: softbill-1.2.1-${{ runner.os }}
+          path: |
+            installer/out/*.msi
+            installer/out/*.exe
+            installer/out/*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5
+  release:
+    name: Publish verified installers
+    needs: native
+    if: github.repository == 'opokugen/softbill-desktop-releases' && github.ref == 'refs/heads/desktop/guided-setup-1.2.1'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: softbill-1.2.1-*
+          merge-multiple: true
+          path: release
+      - name: Release the tested files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          test -s SoftBill-1.2.1-Mac-Apple-Silicon.zip
+          test -s SoftBill-1.2.1-Windows-x64.msi
+          test -s SoftBill-1.2.1-Windows-x64-Setup.exe
+          sha256sum SoftBill-* | tee SHA256SUMS.txt
+          gh release create v1.2.1 --target "$GITHUB_SHA" --title "SoftBill Desktop 1.2.1" --notes "Guided setup for Windows x64 and Apple Silicon. Read and accept the SoftBill terms, install, then open SoftBill from the completion screen. Windows creates a Start menu shortcut. On Mac, setup places SoftBill in Applications." --draft SoftBill-* SHA256SUMS.txt
+          gh release edit v1.2.1 --draft=false --latest

@@ -1,0 +1,117 @@
+SoftBill Terms & Conditions
+
+Last updated: November 18, 2026
+
+The terms for using SoftBill’s invoicing, contracts, bookings and business tools—for owners, team members and clients.
+
+1. Using SoftBill
+
+By creating an account or using SoftBill, you agree to these Terms & Conditions. They apply to business owners, invited team members, clients and visitors using the features available to them.
+
+SoftBill provides business tools for invoices, quotes and estimates, contracts, appointments, client and service records, receipts and expenses, statements, reports, bank-statement reconciliation and payroll records. Features and usage allowances depend on your account and plan. SoftBill is not a law firm, accounting firm, bank or payroll-processing service, and does not provide legal, tax or accounting advice.
+
+2. Accounts and team access
+
+Provide accurate account and business information, protect your sign-in details and use your own account. Do not sell access or impersonate another person or business. Tell us if you believe your account has been compromised.
+
+Business owners are responsible for the team members they invite and the access they authorize. Team members must use their assigned access rather than an owner’s credentials. Client and team portals provide their own limited access; using them does not give access to an owner’s private financial records.
+
+3. Invoices, quotes and business records
+
+You are responsible for the accuracy and lawfulness of your business profile, client details, services, invoices, quotes, expenses, receipts and other records. Review amounts, currencies, tax defaults, tax exemptions, payment terms and Tax IDs before saving or sending documents. Tax presets are editable defaults, not a determination of what tax you owe.
+
+Payment methods and manually recorded payments are bookkeeping entries, not proof that money has moved. Selecting a payment method does not mark an invoice paid. Check recorded amounts and balances against your actual payments.
+
+Statements, reports, tax summaries, imported bank statements and payroll records depend on the information you supply. They do not file taxes, connect an imported statement to a bank, run payroll or replace professional advice. Keep any independent records your business is required to retain.
+
+4. Contracts and electronic signatures
+
+Contract templates and AI-assisted wording are editable starting points, not legal advice. You are responsible for reviewing the parties, scope, deliverables, fees, milestones, dates, cancellation and refund terms, and all other clauses before sharing a contract. Obtain professional advice when appropriate.
+
+Electronic signing requires the signer’s explicit consent and the verification steps presented in the signing flow. SoftBill records signing details, the document version, timestamps and audit events, and preserves signed versions separately from later edits. A typed name alone is not treated as proof of identity. Electronic-signature rules vary by place and document type; SoftBill does not promise universal legal validity or that every contract is enforceable.
+
+Signing and document links grant access to the specific document and permitted actions. Protect them and do not forward them to unauthorized people. Review the exact version you sign and retain your copy. Contract milestones can be used to prepare an owner-reviewed draft invoice; this does not automatically send an invoice or charge a client.
+
+5. Bookings, services and appointments
+
+Businesses set their services, prices, availability, staff, locations and appointment policies. The business—not SoftBill—is responsible for delivering the service and for communicating its cancellation, rescheduling, deposit and refund terms. Clients should review those terms before booking and contact the business about service disputes.
+
+Clients may manage eligible bookings through a client account or a private booking-management link. Keep that link private. Canceling a booking does not automatically refund a payment; contact the business about its refund terms. Businesses and team members should keep schedules and temporary-unavailability settings current. A calendar invitation or reminder is a convenience, not a guarantee of attendance or delivery.
+
+When available, clients can choose online payment, pay in person or pay later, and may add a voluntary tip. A tip selection is not proof of payment. Tips and service payments remain part of the business’s payment arrangements. Reviews and ratings must reflect genuine experiences and must not be abusive, misleading or impersonate another person.
+
+6. Client payments and Stripe
+
+Businesses may connect their own Stripe account to accept invoice and appointment payments. Those payments go directly to the business’s connected Stripe account. SoftBill does not hold or take custody of client funds. Stripe’s terms, processing fees, eligibility requirements and payout schedule apply.
+
+Businesses are responsible for their connected account, service fulfillment, client refunds, disputes and chargebacks. Clients should contact the business about an invoice or booking payment. Verified payment notifications may update the associated invoice or booking; manually recorded payments remain the business’s own entries.
+
+Payment processing and notifications can be delayed or unavailable. Confirm the actual transaction with your payment provider if a payment status appears incorrect; do not rely only on an email or screen message.
+
+7. Free access, paid plans and billing
+
+SoftBill offers Free and paid plans. The price, billing interval, included features and allowances are shown on the Pricing page and, for a paid subscription, at checkout. Not every feature is included in every plan.
+
+Each plan's current monthly allowances (such as invoices, bookings, proposals/contracts, Gabe requests and receipt scans) are shown on the Pricing page, which always reflects the plan settings in effect. Cancelled appointments do not count toward a monthly booking allowance. Quotes remain unlimited; contract proposals count toward the combined proposal/contract allowance. Receipt scanning is also subject to an abuse-prevention cap of 30 attempts in a rolling 24-hour period. Existing accounts with preserved access retain their applicable previous allowances.
+
+SoftBill handles subscription billing through its billing service provider, separately from payments made by your clients to your connected Stripe account. Review the amount, renewal interval and terms shown before confirming checkout. Use the available subscription-management options to review or cancel your subscription, or contact support for billing and refund questions. A refund request is not a guarantee of approval; applicable consumer rights remain unaffected.
+
+Plans and available features may change. Review the current plan information before purchasing or changing a plan. Advertising may appear on public website pages; it does not make all account features unlimited or free.
+
+8. AI drafting, dictation and receipt scanning
+
+Optional AI tools can suggest invoice items, contract wording, transcribed notes and receipt details. Results may be inaccurate, incomplete or unsuitable for your situation. Review and correct names, amounts, dates, taxes and clauses before relying on them or saving or sending a document.
+
+AI suggestions do not replace your approval, professional advice or verification of an original receipt. Only submit text, audio, images and documents you are entitled to use. Do not submit another person’s confidential information without appropriate permission. Usage and safety limits may apply; manual entry remains available.
+
+9. Emails, SMS, calendars and automation
+
+SoftBill can send invoice and quote links, contract invitations and copies, booking confirmations, team invitations, reminders and payment notifications. You are responsible for the accuracy of recipients and message content and for having an appropriate basis to contact them. Do not use these tools for spam or unsolicited bulk messaging.
+
+SMS features require the applicable recipient consent. Respect recipients’ choices and applicable messaging rules. Email, SMS and third-party calendar delivery are not guaranteed; recipient settings and provider availability may affect delivery, timing and the sender displayed on calendar invitations.
+
+Recurring invoices are generated as drafts for owner review. Scheduled invoices may be sent at the time you authorize, and reminders may be sent under your saved settings. Check recipients, dates, time zones and automation settings before enabling these features, and disable them when no longer appropriate.
+
+10. Your content, privacy and shared links
+
+Upload and share only records, photos, logos, documents and other content you have the right to use. You remain responsible for that content and the permissions needed to store it, process it and share it through SoftBill.
+
+Account records are saved to your account so they can be accessed across devices. Public booking pages, selected business and team information, reviews and documents you share are visible to their intended audiences. Private document links can allow access without an account; share them carefully and use revocation controls where available. Signed contract versions and audit evidence are preserved rather than silently changed by later edits.
+
+Our Privacy Policy explains information handling and available choices. Contact support for account-data questions or deletion requests. These terms do not promise that every kind of record can be edited or deleted in the same way.
+
+11. Acceptable use and security
+
+Do not create fraudulent or misleading documents, forge signatures, impersonate others, upload harmful software, harass clients or staff, publish unlawful content, or access another account’s information. Do not misuse payment tools, reviews, booking links or messaging services.
+
+Do not bypass permissions, subscription limits, verification steps or abuse-prevention controls. SoftBill may warn, limit, suspend or close accounts that misuse the service or violate these terms.
+
+12. Availability and third-party services
+
+SoftBill relies on hosting, payment, email, SMS, calendar and AI service providers. Their services may have separate terms and may change or become unavailable. SoftBill does not guarantee uninterrupted service, delivery of every notification or compatibility with every device or third-party account.
+
+Keep copies of important documents and verify time-sensitive bookings, payments and filings independently. Features may be updated as the service develops.
+
+13. Disclaimers and liability
+
+To the extent permitted by law, SoftBill is provided ‘as is’ without warranties of any kind. You remain responsible for reviewing documents and automated output, complying with applicable laws and fulfilling your agreements with clients and team members.
+
+To the extent permitted by law, SoftBill is not liable for indirect or consequential losses and is not responsible for your tax filings, the services you provide, your contractual disputes or payments processed through your own connected account. Nothing in these terms excludes rights or liability that cannot lawfully be excluded.
+
+14. Changes to these terms
+
+We may update these terms as SoftBill changes. The date at the top identifies the current version. Continuing to use SoftBill after an update means you accept the updated terms, subject to any notice or consent requirements under applicable law.
+
+15. Governing law
+
+These terms are governed by the laws of the United States and the State of New York, without regard to conflict-of-law rules, except where applicable mandatory law requires otherwise.
+
+16. Contact us
+
+Questions about these terms, your account, subscription billing or a document? Contact SoftBill support.
+
+info@softbilllife.app
+
+For a service, appointment or client-payment dispute, contact the business named on your booking, invoice or contract.
+
+https://www.softbillbooks.com/terms
