@@ -12,9 +12,13 @@ export async function checkAbout(shell) {
     assert.match(await about.locator('.credits').innerText(),/Developed by Softbillbooks.com/);
     await about.bringToFront();
     console.log('Verified About version and publisher. Closing with',closeWith);
-    await Promise.all([about.waitForEvent('close'), (async()=>{
-    if (closeWith === 'Done') await about.getByRole('button',{name:'Done'}).click();
-    else await about.keyboard.press('Escape');
-    })()]);
+    const closeEvent = about.waitForEvent('close');
+    const action = closeWith === 'Done'
+      ? about.getByRole('button',{name:'Done'}).click()
+      : about.keyboard.down('Escape');
+    await Promise.all([closeEvent, action.catch(error => {
+      if (!about.isClosed() || !/closed/i.test(error.message)) throw error;
+    })]);
+    assert.equal(shell.isClosed(),false);
   }
 }
