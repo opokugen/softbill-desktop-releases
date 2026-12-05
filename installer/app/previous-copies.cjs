@@ -27,7 +27,7 @@ async function reviewCopies({app,dialog,shell,win}){
   if(![path.join(home,'Applications/SoftBill.app'),'/Applications/SoftBill.app'].includes(active))return;
   const prior=path.join(app.getPath('userData'),'reviewed-extra-copies.json');
   let kept=[];try{const data=JSON.parse(await fs.readFile(prior));if(Array.isArray(data))kept=data;}catch{}
-  for(const directory of [path.dirname(active),...(path.dirname(active)==='/Applications'?[path.join(home,'Applications')]:['/Applications']),app.getPath('downloads')]){
+  for(const directory of new Set([path.dirname(active),path.join(home,'Applications'),'/Applications'])){
     const entries=await fs.readdir(directory,{withFileTypes:true}).catch(()=>[]);
     for(const entry of entries){
       if(!entry.isDirectory()||!/^SoftBill (?:[2-9]|[1-9][0-9]+)\.app$/.test(entry.name))continue;
