@@ -14,7 +14,9 @@ $hash=(Get-FileHash $msi -Algorithm SHA256).Hash
 Set-Content -Encoding ASCII work/Payload.cs "internal static class Payload { public const string Hash = `"$hash`"; }"
 $exe=Join-Path $out "SoftBill-$version-Windows-x64-Setup.exe"
 $source=(Resolve-Path 'windows/Bootstrap.cs').Path
+$handoff=(Resolve-Path 'windows/Handoff.cs').Path
+$identities=(Resolve-Path 'windows/Identities.cs').Path
 $payload=(Resolve-Path 'work/Payload.cs').Path
 $icon=(Resolve-Path 'windows/SoftBill.ico').Path
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /main:Bootstrap /optimize /platform:x64 "/win32icon:$icon" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$exe" "/res:$msi,SoftBillSetup" $source $payload windows/Handoff.cs windows/Identities.cs
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /main:Bootstrap /optimize /platform:x64 "/win32icon:$icon" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$exe" "/res:$msi,SoftBillSetup" $source $payload $handoff $identities
 if ($LASTEXITCODE -ne 0) {throw 'Bootstrap compiler failed'}

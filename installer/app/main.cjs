@@ -292,6 +292,7 @@ else {
       } else if (fromLocal(event,main,SHELL)) action(name);
     });
     createMain();
+    if(MAC)setTimeout(()=>{void require('./previous-copies.cjs').reviewCopies({app,dialog,shell,win:()=>main}).catch(()=>{});},1800).unref();
     setTimeout(()=>{if(alive(main))void updater.check(false);},900).unref();
     app.on('activate',createMain);
   });

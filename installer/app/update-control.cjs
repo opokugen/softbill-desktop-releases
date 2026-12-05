@@ -83,13 +83,16 @@ function createUpdater({getWindow,changed,prepare,target=process.platform+'-'+pr
       if(window()&&!window().isVisible())window().show();
       const route=await prepare(message);
       if(route===null)return;
+      const view=window();
+      view?.setEnabled?.(false);
+      stage='installing';changed();
       recovery.remember(app.getPath('userData'),route,item.version);
       try{await startHelper(item,reopen,folder);}
       catch(e){await fs.rm(path.join(app.getPath('userData'),'desktop-update-workspace.json'),{force:true});throw e;}
       allowQuit=true;app.quit();
     }catch(error){
       // Keep the current window alive if saving, verification, or installer startup fails.
-      armed=false;
+      window()?.setEnabled?.(true);armed=false;stage='downloaded';changed();
       const repaired=await readPending(folder,target,current()).catch(()=>null);
       if(!repaired){stage='available';await fs.rm(path.join(folder,'pending'),{force:true}).catch(()=>{});changed();}
       const guidance=/Applications folder|from Applications|installed Start menu/.test(error.message);

@@ -32,6 +32,12 @@ def install_old():
     run("ditto","-x","-k",old,target.parent)
 def ver(app):
     return plistlib.loads((app/"Contents/Info.plist").read_bytes())["CFBundleShortVersionString"]
+# Only exact, verified historical bundles qualify for optional duplicate cleanup.
+run("ditto","-x","-k",old,root)
+duplicate=root/"SoftBill 2.app"
+(root/"SoftBill.app").rename(duplicate)
+run("node","-e","require('./work/app/previous-copies.cjs').verified(process.argv[1]).then(ok=>{if(!ok)process.exit(1)})",duplicate)
+shutil.rmtree(duplicate)
 install_old()
 profile=home/"Library/Application Support/SoftBill"
 profile.mkdir(parents=True,exist_ok=True)

@@ -27,6 +27,8 @@ const site=fs.readFileSync(siteFile,'utf8');
 const emitLine="const emit=(name,value)=>ipcRenderer.send('softbill:site-event',name,value);";
 if(!site.includes(emitLine))throw Error('Desktop input listener changed.');
 fs.writeFileSync(siteFile,site.replace(emitLine,emitLine+"\n  document.addEventListener('input', e=>{if(e.isTrusted)emit('edited');},true);"));
+const shellFile=path.join(appDir,'shell.js');
+fs.writeFileSync(shellFile,fs.readFileSync(shellFile,'utf8').replace("u.stage==='available'?'Update available'", "u.stage==='installing'?'Preparing update…':u.stage==='available'?'Update available'"));
 const copyright='Copyright © 2026 Softbillbooks.com. All rights reserved.';
 const [stage]=await packager({
   dir:appDir,out:path.resolve('stage'),name:'SoftBill',executableName:'SoftBill',

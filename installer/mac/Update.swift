@@ -110,6 +110,12 @@ do {
         catch { retainBackup = true }
         throw error
     }
+    // Root-owned previous installations may require Finder's normal Trash handling.
+    do { try fm.removeItem(at:replacement) }
+    catch {
+        do { try fm.trashItem(at:replacement,resultingItemURL:nil) }
+        catch { try? fm.moveItem(at:replacement,to:stage.appendingPathComponent("PreviousSoftBill.backup")) }
+    }
     try? "ok".write(to:result,atomically:true,encoding:.utf8)
 } catch {
     let message = error.localizedDescription
