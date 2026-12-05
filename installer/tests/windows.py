@@ -104,8 +104,8 @@ with old.open("rb") as stream:
 assert run("msiexec","/i",old,"/qn","/norestart")==0
 wizard(subprocess.Popen([str(wrapper)]))
 ver=subprocess.check_output(["powershell","-NoProfile","-Command","(Get-Item -LiteralPath \""+str(exe)+"\").VersionInfo.ProductVersion"],text=True).strip()
-assert ver.startswith("1.2.1"),ver
+assert ver.startswith(Path("version.txt").read_text().strip()),ver
 stop_app()
 os.startfile(str(shortcut))
 wait(app_window,90)
-print("Verified 1.2.0 MSI -> 1.2.1 via the updater EXE and a second launch from the Start menu.",flush=True)
+print("Verified 1.2.0 MSI -> current via the updater EXE and a second launch from the Start menu.",flush=True)

@@ -1,0 +1,5 @@
+installer/node_modules/
+installer/work/
+installer/stage/
+installer/out/
+__pycache__/

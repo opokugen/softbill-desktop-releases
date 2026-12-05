@@ -1,0 +1,97 @@
+name: Build and verify in-place desktop updates
+on:
+  push:
+    branches: ['desktop/in-place-updates-*']
+permissions:
+  contents: read
+jobs:
+  native:
+    name: Native update on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: installer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python prepare.py
+      - if: runner.os == 'Windows'
+        run: ./windows/build-helper.ps1
+      - if: runner.os == 'macOS'
+        run: xcrun swiftc -O -target arm64-apple-macos13.0 mac/Update.swift -o work/SoftBillUpdate
+      - run: node package.mjs
+      - run: node --test tests/update-workspace.cjs tests/update-control.cjs
+      - if: runner.os == 'Windows'
+        run: |
+          ./windows/build.ps1
+          python -m pip install pywin32==311 Pillow==11.3.0 --disable-pip-version-check
+          python tests/windows.py
+          if ($LASTEXITCODE -ne 0) {throw 'First-install checks failed'}
+          python tests/windows-update.py
+      - if: runner.os == 'macOS'
+        run: |
+          set -eu
+          test "$(uname -m)" = arm64
+          python mac/package.py
+          mkdir "$RUNNER_TEMP/softbill-download"
+          ditto -x -k out/SoftBill-*-Mac-Update.zip "$RUNNER_TEMP/softbill-download"
+          node tests/mac.mjs "$RUNNER_TEMP/softbill-download/SoftBill.app"
+          python tests/mac-update.py
+          cp work/app/release-verify.cjs out/verify-release.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-update-${{ runner.os }}
+          path: |
+            installer/out/*.msi
+            installer/out/*.exe
+            installer/out/*.zip
+            installer/out/*.png
+            installer/out/verify-release.cjs
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+  release:
+    name: Sign and publish tested installers
+    needs: native
+    if: github.repository == 'opokugen/softbill-desktop-releases'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-update-*
+          merge-multiple: true
+          path: release
+      - uses: sigstore/cosign-installer@v4
+      - name: Authenticate the release manifest and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          v="$(cat installer/version.txt)"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "desktop/in-place-updates-$v" ]]
+          python installer/trust/manifest.py release "$v"
+          cd release
+          cosign sign-blob --yes --bundle desktop-update.sigstore.json desktop-update.json
+          node -e 'const fs=require("node:fs");require("./verify-release.cjs").verifyRelease(process.argv[1],fs.readFileSync("desktop-update.json"),JSON.parse(fs.readFileSync("desktop-update.sigstore.json")))' "$v"
+          sha256sum SoftBill-* > SHA256SUMS.txt
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "SoftBill Desktop $v" --notes "Update the installed SoftBill app in place. Choose Restart and update or install on quit. On Mac, users moving from 1.2.1 open Install SoftBill.pkg once. The download keeps the Applications icon and the existing workspace." SoftBill-* SHA256SUMS.txt desktop-update*.json setup-*.png
+          gh release edit "v$v" --draft=false --latest

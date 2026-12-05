@@ -28,6 +28,8 @@ def rtf(text):
         pieces.append(r"\par " + "\n")
     return "".join(pieces) + "}"
 
+version = Path("version.txt").read_text().strip()
+terms_hash = sha256(Path("terms.txt").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 out = Path("work")
 out.mkdir(exist_ok=True)
 source = Path("stage/SoftBill-win32-x64")
@@ -35,9 +37,9 @@ if not (source/"SoftBill.exe").is_file():
     raise SystemExit("Missing staged SoftBill executable.")
 (out/"terms.rtf").write_text(rtf(Path("terms.txt").read_text(encoding="utf-8")), encoding="ascii")
 doc = ET.Element("Wix", xmlns="http://schemas.microsoft.com/wix/2006/wi")
-p = elem(doc, "Product", Id=guid("1.2.1"), Name="SoftBill Desktop", Language="1033", Version="1.2.1", Manufacturer="Softbillbooks.com", UpgradeCode=guid("product"))
+p = elem(doc, "Product", Id=guid(version), Name="SoftBill Desktop", Language="1033", Version=version, Manufacturer="Softbillbooks.com", UpgradeCode=guid("product"))
 elem(p,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser")
-elem(p,"MajorUpgrade",DowngradeErrorMessage="A newer version of SoftBill Desktop is already installed.")
+elem(p,"MajorUpgrade",Schedule="afterInstallInitialize",DowngradeErrorMessage="A newer version of SoftBill Desktop is already installed.")
 elem(p,"Media",Id="1",Cabinet="SoftBill.cab",EmbedCab="yes",CompressionLevel="mszip")
 root=elem(p,"Directory",Id="TARGETDIR",Name="SourceDir")
 appdir=elem(elem(root,"Directory",Id="LocalAppDataFolder"),"Directory",Id="INSTALLFOLDER",Name="SoftBill Desktop")
@@ -58,6 +60,14 @@ walk(source,appdir)
 shortcut=component(menu,"start-menu")
 elem(shortcut,"Shortcut",Id="SoftBillStartShortcut",Name="SoftBill Desktop",Target="[INSTALLFOLDER]SoftBill.exe",WorkingDirectory="INSTALLFOLDER")
 elem(shortcut,"RegistryValue",Root="HKCU",Key=r"Software\Softbillbooks\DesktopMSI",Name="Installed",Type="integer",Value="1",KeyPath="yes")
+elem(shortcut,"RegistryValue",Root="HKCU",Key=r"Software\Softbillbooks\DesktopMSI",Name="TermsHash",Type="string",Value=terms_hash)
+receipt=elem(p,"Property",Id="PREVIOUS_TERMS",Secure="yes")
+elem(receipt,"RegistrySearch",Id="PreviousTermsSearch",Root="HKCU",Key=r"Software\Softbillbooks\DesktopMSI",Name="TermsHash",Type="raw",Win64="yes")
+# 1.2.1 gated the original install on this exact terms document.
+original_terms = "b1bc6a7cfe3f873bb7fa44becdf90b17b4e648a1b08dab0f15b4eae8031b7207"
+previous_acceptance = 'WIX_UPGRADE_DETECTED AND PREVIOUS_TERMS = "'+terms_hash+'"'
+if terms_hash == original_terms:
+    previous_acceptance += ' OR WIX_UPGRADE_DETECTED ~= "{'+guid("1.2.1").upper()+'}"'
 elem(p,"Icon",Id="SoftBillIcon",SourceFile=str(Path("windows/SoftBill.ico").resolve()))
 for key,value in {"ARPPRODUCTICON":"SoftBillIcon","ARPURLINFOABOUT":"https://www.softbillbooks.com","WIXUI_INSTALLDIR":"INSTALLFOLDER","WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT":"Open SoftBill Desktop","WIXUI_EXITDIALOGOPTIONALCHECKBOX":"1","WIXUI_EXITDIALOGOPTIONALTEXT":"You can also open SoftBill Desktop from the Windows Start menu.","WixShellExecTarget":"[#"+identifier("SoftBill.exe")+"]"}.items():
     elem(p,"Property",Id=key,Value=value)
@@ -70,5 +80,5 @@ elem(p,"CustomAction",Id="OpenSoftBillAfterInstall",BinaryKey="WixCA",DllEntry="
 elem(p,"SetProperty",Id="SOFTBILL_TERMS_ACCEPTED",Value="1",Before="ExecuteAction",Sequence="ui").text='LicenseAccepted = "1"'
 elem(p,"CustomAction",Id="RequireTerms",Error="Read and accept the SoftBill Terms and Conditions in the setup wizard to install SoftBill Desktop.")
 seq=elem(p,"InstallExecuteSequence")
-elem(seq,"Custom",Action="RequireTerms",Before="InstallInitialize").text='NOT Installed AND NOT REMOVE AND NOT (SOFTBILL_TERMS_ACCEPTED = "1")'
+elem(seq,"Custom",Action="RequireTerms",Before="InstallInitialize").text='NOT Installed AND NOT REMOVE AND NOT (SOFTBILL_TERMS_ACCEPTED = "1") AND NOT ('+previous_acceptance+')'
 ET.ElementTree(doc).write(out/"setup.wxs",encoding="utf-8",xml_declaration=True)

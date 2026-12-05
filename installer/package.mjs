@@ -14,13 +14,19 @@ fs.copyFileSync('terms.txt',path.join(appDir,'setup-terms.txt'));
 const infoFile=path.join(appDir,'package.json');
 const info=JSON.parse(fs.readFileSync(infoFile,'utf8'));
 if(info.version!=='1.2.0'||info.main!=='main.cjs')throw new Error('Unexpected source package.');
-info.version='1.2.1';info.main='setup-entry.cjs';
+info.version=fs.readFileSync('version.txt','utf8').trim();info.main='setup-entry.cjs';
 fs.writeFileSync(infoFile,JSON.stringify(info,null,2)+'\n');
-const updater=path.join(appDir,'update-control.cjs');
-fs.writeFileSync(updater,fs.readFileSync(updater,'utf8').replace(
-  'Open the verified ZIP, quit SoftBill, then move the new SoftBill app into Applications and choose Replace.',
-  'Quit SoftBill, open the verified ZIP, then open SoftBill and follow setup.'
-));
+// Pin the public Sigstore trust material in the released application for offline verification.
+const {getTrustedRoot}=await import('@sigstore/tuf');
+const {TrustedRoot}=await import('@sigstore/protobuf-specs');
+const {build}=await import('esbuild');
+fs.writeFileSync('work/trust-root.json',JSON.stringify(TrustedRoot.toJSON(await getTrustedRoot())));
+await build({entryPoints:['trust/verify.cjs'],outfile:path.join(appDir,'release-verify.cjs'),platform:'node',target:'node22',bundle:true,legalComments:'eof'});
+const siteFile=path.join(appDir,'site-events.cjs');
+const site=fs.readFileSync(siteFile,'utf8');
+const emitLine="const emit=(name,value)=>ipcRenderer.send('softbill:site-event',name,value);";
+if(!site.includes(emitLine))throw Error('Desktop input listener changed.');
+fs.writeFileSync(siteFile,site.replace(emitLine,emitLine+"\n  document.addEventListener('input', e=>{if(e.isTrusted)emit('edited');},true);"));
 const copyright='Copyright © 2026 Softbillbooks.com. All rights reserved.';
 const [stage]=await packager({
   dir:appDir,out:path.resolve('stage'),name:'SoftBill',executableName:'SoftBill',
@@ -30,7 +36,8 @@ const [stage]=await packager({
   appBundleId:'com.softbillbooks.desktop',appCategoryType:'public.app-category.business',
   icon:path.resolve(mac?'work/SoftBill.icns':'windows/SoftBill.ico'),
   overwrite:true,asar:true,prune:false,
-  ...(mac?{extraResource:[path.resolve('work/Credits.rtf')],extendInfo:{
+  extraResource:[path.resolve(mac?'work/SoftBillUpdate':'work/SoftBillUpdate.exe'),...(mac?[path.resolve('work/Credits.rtf')]:[])],
+  ...(mac?{extendInfo:{
     CFBundleDisplayName:'SoftBill',LSMinimumSystemVersion:'13.0',NSHumanReadableCopyright:copyright,
     NSLocationUsageDescription:'Use your location when you choose nearby services in SoftBill.',
     NSLocationWhenInUseUsageDescription:'Use your location when you choose nearby services in SoftBill.',

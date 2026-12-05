@@ -34,13 +34,18 @@ internal static class Bootstrap {
                             throw new InvalidDataException("The installer could not be verified. Download SoftBill again.");
                     }
                 });
-                var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"msiexec.exe"),
-                    "/i \""+file+"\" /L*v \""+log+"\"") {UseShellExecute=false};
-                using(var proc=Process.Start(start)) {
-                    window.Hide();
-                    await Task.Run(()=>proc.WaitForExit());
-                    code=proc.ExitCode;
-                }
+                Version previous;
+                string target=Product.Location(out previous);
+                // The 1.2.1 MSI required acceptance of the current terms. First installs keep the wizard.
+                bool upgrade=target!=null && previous==new Version("1.2.1");
+                if(upgrade) {
+                    title.Text="Updating your installed copy of SoftBill…";
+                    bool closed=await Task.Run(()=>Product.WaitUntilClosed(target,15000));
+                    if(!closed)throw new IOException("Save your work and quit SoftBill, then open this update again.");
+                } else window.Hide();
+                code=await Task.Run(()=>Product.Install(file,target,log,upgrade));
+                if(upgrade && (code==0 || code==3010) && File.Exists(target))
+                    Process.Start(new ProcessStartInfo(target){UseShellExecute=true});
                 if(code!=0 && code!=1602 && code!=3010)
                     MessageBox.Show("Setup could not finish. Windows Installer code "+code+".\n\nSetup log: "+log, "SoftBill Desktop Setup",MessageBoxButtons.OK,MessageBoxIcon.Error);
             } catch(Exception error) {
