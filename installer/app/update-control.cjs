@@ -1,10 +1,10 @@
 'use strict';
-const {app,session,dialog,shell}=require('electron');
+const {app,dialog,shell}=require('electron');
 const fs=require('node:fs/promises');
 const packages=require('./update-package.cjs');
 const recovery=require('./update-workspace.cjs');
 const {handoff}=require('./update-handoff.cjs');
-const {lookup,newer,MANIFEST,MIRROR}=require('./updates.cjs');
+const {lookup,newer}=require('./updates.cjs');
 const path=require('node:path');
 function createUpdater({getWindow,changed,prepare,target=process.platform+'-'+process.arch,
   getRelease=lookup,stageFile=packages.stage,readPending=packages.pending,startHelper=handoff}) {
@@ -32,13 +32,7 @@ function createUpdater({getWindow,changed,prepare,target=process.platform+'-'+pr
       }
     }catch{}
   }
-  const transport=session.fromPartition('softbill-release-check');
-  transport.webRequest.onBeforeRequest((details,reply)=>{
-    let permitted=details.url===MANIFEST || details.url===MIRROR;
-    if(!permitted && release)try{permitted=packages.allow(details.url,release.version,target);}catch{}
-    reply({cancel:!permitted});
-  });
-  const fetch=(url,opts)=>transport.fetch(url,opts);
+  const fetch=require('./update-fetch.cjs').createReleaseFetch(()=>release,target);
   const window=()=>{const w=getWindow();return w&&!w.isDestroyed()?w:null;};
   const message=(opts)=>window()?dialog.showMessageBox(window(),opts):Promise.resolve({response:0});
   const state=()=>({stage,version:release?.version||'',percent});
@@ -116,9 +110,14 @@ function createUpdater({getWindow,changed,prepare,target=process.platform+'-'+pr
     try{
       await stageFile({fetch,v:candidate.version,target,folder,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15*60*1000)]),onProgress:n=>{if(n!==percent){percent=n;changed();}}});
       stage='downloaded';changed();await install();
-    }catch{
+    }catch(error){
       const cancelled=controller.signal.aborted;stage='available';changed();
-      if(!cancelled)await message({type:'warning',message:'The update could not be downloaded and verified.',detail:'Your current version is still installed. You can retry from Help.',buttons:['OK']});
+      if(!cancelled){
+        const result=await message({type:'warning',message:'SoftBill could not finish the update.',
+          detail:'Your current version is still installed. '+String(error.message).split('https://')[0].slice(0,180),
+          buttons:['Keep working','Open download portal'],cancelId:0});
+        if(result.response===1) await shell.openExternal('https://downloads.softbillbooks.com/');
+      }
     }finally{controller=null;}
   }
   return {state,check,obtain,apply,waiting:()=>armed&&!allowQuit,cancel:()=>controller?.abort(),action:()=>stage==='downloaded'?install():stage==='available'?offer():stage==='downloading'?Promise.resolve():check(true)};

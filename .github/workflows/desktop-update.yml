@@ -34,6 +34,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: xcrun swiftc -O -target arm64-apple-macos13.0 mac/Update.swift -o work/SoftBillUpdate
       - run: node package.mjs
+      - run: node tests/live-update.cjs
       - run: node --test tests/update-workspace.cjs tests/update-control.cjs
       - if: runner.os == 'Windows'
         run: |
@@ -99,5 +100,5 @@ jobs:
           sha256sum SoftBill-* > SHA256SUMS.txt
           head="$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)"
           test "$head" = "$GITHUB_SHA"
-          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "SoftBill Desktop $v" --notes "Fixes the toolbar information button and About SoftBill menu on Windows and Apple Silicon Mac." SoftBill-* SHA256SUMS.txt desktop-update*.json setup-*.png
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "SoftBill Desktop $v" --notes "Repairs desktop update downloads and keeps the About SoftBill fix." SoftBill-* SHA256SUMS.txt desktop-update*.json setup-*.png
           gh release edit "v$v" --draft=false --latest
