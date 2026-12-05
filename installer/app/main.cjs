@@ -63,13 +63,6 @@ function makeAbout() {
     if (input.type === 'keyDown' && input.key === 'Escape') { event.preventDefault(); w.close(); }
   });
   w.once('ready-to-show', () => w.show());
-  w.on('close', e=>{
-    if(!updater?.waiting())return;
-    e.preventDefault();
-    if(MAC)w.hide();
-    else app.quit();
-  });
-  wc.on('did-navigate',()=>{edited=false;});
   w.once('closed', () => { about = null; focusWorkspace(); });
   void w.loadFile(ABOUT);
 }

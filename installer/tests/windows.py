@@ -109,3 +109,10 @@ stop_app()
 os.startfile(str(shortcut))
 wait(app_window,90)
 print("Verified 1.2.0 MSI -> current via the updater EXE and a second launch from the Start menu.",flush=True)
+
+stop_app()
+subprocess.Popen([str(exe), "--remote-debugging-port=9449", "--remote-debugging-address=127.0.0.1"])
+try:
+    subprocess.run(["node", "tests/windows-about.mjs"], check=True)
+finally:
+    stop_app()

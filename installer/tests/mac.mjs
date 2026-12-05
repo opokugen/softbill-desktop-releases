@@ -1,3 +1,4 @@
+import {checkAbout} from './about.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -69,5 +70,6 @@ const running=execFileSync('ps',['-axo','command'],{encoding:'utf8'});
 assert.ok(running.split('\n').some(line=>line.startsWith(path.join(destination,'Contents/MacOS/SoftBill'))));
 stopCopies();await sleep(1200);start(destination);
 p=await page('/shell.html');await p.getByRole('button',{name:'Go to dashboard'}).waitFor({state:'visible'});
+await checkAbout(p);
 console.log('Verified Finish, Open SoftBill, and the real desktop window on subsequent launch.');
 stopCopies();process.exit(0);

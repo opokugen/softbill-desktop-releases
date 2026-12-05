@@ -99,5 +99,5 @@ jobs:
           sha256sum SoftBill-* > SHA256SUMS.txt
           head="$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)"
           test "$head" = "$GITHUB_SHA"
-          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "SoftBill Desktop $v" --notes "Update the installed SoftBill app in place. Choose Restart and update or install on quit. On Mac, users moving from 1.2.1 open Install SoftBill.pkg once. The download keeps the Applications icon and the existing workspace." SoftBill-* SHA256SUMS.txt desktop-update*.json setup-*.png
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "SoftBill Desktop $v" --notes "Fixes the toolbar information button and About SoftBill menu on Windows and Apple Silicon Mac." SoftBill-* SHA256SUMS.txt desktop-update*.json setup-*.png
           gh release edit "v$v" --draft=false --latest
