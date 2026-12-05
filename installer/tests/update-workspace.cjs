@@ -38,3 +38,10 @@ test('restore only same-product allowed routes, for the version actually install
     remember(root,'/history','1.2.2');assert.equal(take(root,'1.2.1'),'');assert.equal(take(root,'1.2.2'),'/history');assert.equal(take(root,'1.2.2'),'');
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('require a signature bound to this manifest before trusting release metadata',()=>{
+  const {verifyRelease}=require('../work/app/release-verify.cjs');
+  const bytes=Buffer.from('{"version":"1.2.2"}');
+  assert.throws(()=>verifyRelease('1.2.2',bytes,{dsseEnvelope:{}}),/over the release manifest/);
+  assert.throws(()=>verifyRelease('1.2.2',bytes,{messageSignature:{messageDigest:{algorithm:'SHA2_256',digest:'wrong'}}}),/digest mismatch/);
+});
