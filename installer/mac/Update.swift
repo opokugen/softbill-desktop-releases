@@ -21,6 +21,20 @@ func command(_ executable: String, _ arguments: [String]) throws {
     task.waitUntilExit()
     guard task.terminationStatus == 0 else { throw UpdateError("SoftBill could not verify or open the update.") }
 }
+func running(_ target: URL) -> [NSRunningApplication] {
+    return NSRunningApplication.runningApplications(withBundleIdentifier:bundleID).filter {
+        !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == target.path
+    }
+}
+func reopenAndConfirm(_ target: URL) throws {
+    try command("/usr/bin/open",[target.path])
+    let until = Date().addingTimeInterval(65)
+    while Date() < until {
+        if running(target).contains(where:{ $0.isFinishedLaunching }) { return }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+    }
+    throw UpdateError("macOS could not confirm that SoftBill opened. Check the Mac installation guide on the SoftBill download portal.")
+}
 func digest(_ url: URL) throws -> String {
     let handle = try FileHandle(forReadingFrom: url)
     defer { try? handle.close() }
@@ -99,15 +113,17 @@ do {
         Thread.sleep(forTimeInterval:0.2)
     }
     guard kill(pid,0) == -1 && errno == ESRCH else { throw UpdateError("SoftBill is still open. Try the update again.") }
-    guard !NSRunningApplication.runningApplications(withBundleIdentifier:bundleID).contains(where:{ !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == target.path }),
+    guard running(target).isEmpty,
           try info(target) == oldVersion else { throw UpdateError("SoftBill reopened or changed before the update finished.") }
     try swap(); swapped = true
     do {
         guard try info(target) == version else { throw UpdateError("Installed version does not match.") }
-        if reopen { try command("/usr/bin/open",[target.path]) }
+        if reopen { try reopenAndConfirm(target) }
     } catch {
-        do { try swap(); swapped = false }
-        catch { retainBackup = true }
+        if running(target).isEmpty {
+            do { try swap(); swapped = false }
+            catch { retainBackup = true }
+        } else { retainBackup = true }
         throw error
     }
     // Root-owned previous installations may require Finder's normal Trash handling.

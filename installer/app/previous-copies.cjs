@@ -9,7 +9,7 @@ const known=new Map([
  ['1.2.1','49db7b6e8bb41b7c071f1c8c2265c2d2e1c939c2691600a2c839cb74f602a24b']
 ]);
 async function verified(file){
-  if(!/^SoftBill [2-9][0-9]*\.app$/.test(path.basename(file))||await fs.realpath(file)!==file)return false;
+  if(!/^SoftBill (?:[2-9]|[1-9][0-9]+)\.app$/.test(path.basename(file))||await fs.realpath(file)!==path.join(await fs.realpath(path.dirname(file)),path.basename(file)))return false;
   const plist=path.join(file,'Contents','Info.plist');
   const get=async key=>(await run('/usr/bin/plutil',['-extract',key,'raw','-o','-',plist])).stdout.trim();
   const version=await get('CFBundleShortVersionString');
@@ -30,7 +30,7 @@ async function reviewCopies({app,dialog,shell,win}){
   for(const directory of [path.dirname(active),...(path.dirname(active)==='/Applications'?[path.join(home,'Applications')]:['/Applications']),app.getPath('downloads')]){
     const entries=await fs.readdir(directory,{withFileTypes:true}).catch(()=>[]);
     for(const entry of entries){
-      if(!entry.isDirectory()||!/^SoftBill [2-9][0-9]*\.app$/.test(entry.name))continue;
+      if(!entry.isDirectory()||!/^SoftBill (?:[2-9]|[1-9][0-9]+)\.app$/.test(entry.name))continue;
       const file=path.join(directory,entry.name);
       if(kept.includes(file)||!await verified(file).catch(()=>false)||!win()||win().isDestroyed())continue;
       const r=await dialog.showMessageBox(win(),{type:'question',message:'Keep this older copy of SoftBill?',

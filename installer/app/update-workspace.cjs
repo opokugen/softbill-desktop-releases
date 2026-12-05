@@ -35,11 +35,24 @@ function saveOpenInvoice(){
   return new Promise(resolve=>{
     const buttons=[...document.querySelectorAll('button[data-validate-fields]')].filter(el=>el.textContent.trim()==='Save as Draft');
     if(buttons.length!==1||buttons[0].disabled){resolve(false);return;}
+    const label=[...document.querySelectorAll('label')].find(el=>el.textContent.trim()==='Invoice #');
+    const number=label?.querySelector('input')?.value;
     const previous=new Set(document.querySelectorAll('[data-sonner-toast]'));
+    let firstSeen=0;
     let confirmed=false;
     const inspect=()=>{
       if([...document.querySelectorAll('[data-sonner-toast]')].some(el=>!previous.has(el)&&el.textContent.trim().includes('Invoice saved.')))confirmed=true;
-      if(confirmed&&location.pathname==='/history'){finish(true);}
+      if(!confirmed||location.pathname!=='/history')return;
+      if(!firstSeen)firstSeen=Date.now();
+      const ids=new Set();
+      if(number)for(const link of document.querySelectorAll('a[href][aria-label]')){
+        if(link.getAttribute('aria-label')!=='Edit '+number)continue;
+        const u=new URL(link.href);
+        const id=u.searchParams.get('id');
+        if(u.origin===location.origin&&u.pathname==='/invoices/new'&&/^[\w-]{1,80}$/.test(id||''))ids.add(id);
+      }
+      if(ids.size===1)finish({confirmed:true,id:[...ids][0]});
+      else if(!number||Date.now()-firstSeen>1200)finish({confirmed:true});
     };
     const observer=new MutationObserver(inspect);
     const interval=setInterval(inspect,100);
@@ -60,8 +73,8 @@ async function prepare({contents,popup,dirty,ask,storage}){
       const answer=await ask({type:'question',message:'Save this invoice before updating?',detail:'SoftBill will save it as a draft. You can continue editing if the save does not finish.',buttons:['Keep editing','Save draft and update'],defaultId:0,cancelId:0});
       if(answer.response!==1)return null;
       const saved=await wc.executeJavaScript('('+saveOpenInvoice.toString()+')()').catch(()=>false);
-      if(!saved)throw Error('SoftBill could not confirm the invoice was saved. Your workspace is open. Check the invoice and your connection, then try again.');
-      route=route.includes('?id=')?route:'/history';
+      if(saved?.confirmed!==true)throw Error('SoftBill could not confirm the invoice was saved. Your workspace is open. Check the invoice and your connection, then try again.');
+      if(!route.includes('?id='))route=typeof saved.id==='string'&&/^[\w-]{1,80}$/.test(saved.id)?'/invoices/new?id='+saved.id:'/history';
     }else if(dirty()){
       const response=await ask({type:'question',message:'Have you saved your changes?',detail:'Finish saving this page before restarting SoftBill.',buttons:['Return to my work','I’ve saved my work'],defaultId:0,cancelId:0});
       if(response.response!==1)return null;

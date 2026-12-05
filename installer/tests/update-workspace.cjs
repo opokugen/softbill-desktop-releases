@@ -10,7 +10,7 @@ const editor='https://softbillbooks.com/invoices/new';
 function fixture(url,{confirm=true,saved=true,dirty=false,popup=false}={}){
   const events=[];
   const wc={getURL:()=>url,isDestroyed:()=>false,executeJavaScript:async code=>{
-    assert.match(code,/Save as Draft/);events.push('save');return saved;
+    assert.match(code,/Save as Draft/);events.push('save');return saved?{confirmed:true}:false;
   }};
   return {events,options:{contents:()=>wc,dirty:()=>dirty,popup:()=>popup,
     ask:async()=>{events.push('ask');return {response:confirm?1:0};},
