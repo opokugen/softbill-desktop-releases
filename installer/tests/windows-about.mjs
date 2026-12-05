@@ -8,7 +8,11 @@ for (let attempt=0;attempt<60;attempt++) {
 }
 try {
   const context=browser.contexts()[0];
-  const shell=context.pages().find(p=>p.url().endsWith('/shell.html')) ||
-    await context.waitForEvent('page',{predicate:async p=>{await p.waitForURL('**/shell.html');return true;}});
+  let shell;
+  for(let i=0;i<60 && !shell;i++){
+    shell=context.pages().find(p=>p.url().endsWith('/shell.html'));
+    if(!shell) await delay(500);
+  }
+  if(!shell) throw Error('SoftBill workspace did not open');
   await checkAbout(shell);
 } finally { await browser.close(); }
